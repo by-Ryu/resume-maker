@@ -27,8 +27,9 @@
       --ui-accent: #3b82f6;
       --ui-accent-hover: #2563eb;
       --ui-danger: #ef4444;
-      --resume-font: Georgia, "Times New Roman", Times, serif;
-      --resume-font-size: 9.6pt;
+      --resume-heading-font: Calibri, Arial, sans-serif;
+      --resume-font: Calibri, Aptos, Arial, sans-serif;
+      --resume-font-size: 10.2pt;
       --resume-line-height: 1.34;
     }
 
@@ -303,6 +304,7 @@
     }
 
     .r-header h1 {
+      font-family: var(--resume-heading-font);
       font-size: 18pt;
       font-weight: 700;
       letter-spacing: 0.4px;
@@ -315,7 +317,7 @@
       justify-content: center;
       flex-wrap: wrap;
       gap: 4px 16px;
-      font-size: 9.2pt;
+      font-size: 0.96em;
       margin-bottom: 3px;
     }
 
@@ -339,7 +341,8 @@
     }
 
     .r-section-title {
-      font-size: 10.5pt;
+      font-family: var(--resume-heading-font);
+      font-size: 11.5pt;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.3px;
@@ -376,12 +379,12 @@
     .r-entry-right {
       text-align: right;
       white-space: nowrap;
-      font-size: 9.2pt;
+      font-size: 0.96em;
     }
 
     .r-entry-title {
       font-weight: 700;
-      font-size: 9.7pt;
+      font-size: 1em;
     }
 
     .r-entry-subtitle {
@@ -415,7 +418,7 @@
 
     .r-skill-title {
       font-weight: 700;
-      font-size: 9.6pt;
+      font-size: 1em;
       margin-bottom: 1px;
     }
 
@@ -490,9 +493,9 @@
     </div>
 
     <div class="topbar-right">
-      <label class="density-control" title="Adjust font size to fit 1 page">
+      <label class="density-control" title="Adjust body font size (10–11 pt recommended)">
         Size
-        <input type="range" id="fontSizeSlider" min="8.6" max="10.6" step="0.1" value="9.6" />
+        <input type="range" id="fontSizeSlider" min="9.5" max="11.5" step="0.1" value="10.2" />
       </label>
       <button class="btn" id="btnExportJson">Export JSON</button>
       <button class="btn" id="btnImportJson">Import JSON</button>
@@ -519,7 +522,7 @@
     const DEFAULT_RESUME = {
       id: "master",
       title: "Master Resume",
-      fontSize: 9.6,
+      fontSize: 10.2,
       header: {
         name: "GAGANDEEP SINGH DANDIWAL",
         email: "Gagandeep.apply@gmail.com",
@@ -655,7 +658,7 @@
         .join("");
 
       const slider = document.getElementById("fontSizeSlider");
-      const size = active.fontSize || 9.6;
+      const size = active.fontSize && active.fontSize !== 9.6 ? active.fontSize : 10.2;
       slider.value = size;
       document.documentElement.style.setProperty("--resume-font-size", size + "pt");
     }
