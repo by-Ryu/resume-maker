@@ -427,6 +427,35 @@
     }
 
     /* =========================================================
+       MODERN TECH TEMPLATE (Left-aligned, Title Case, Skill Bullets)
+       ========================================================= */
+    .resume-page.tpl-tech .r-header {
+      text-align: left;
+    }
+
+    .resume-page.tpl-tech .r-contact-row {
+      justify-content: flex-start;
+    }
+
+    .resume-page.tpl-tech .r-section-title {
+      text-transform: none;
+    }
+
+    ul.r-skills-bullets {
+      margin-top: 2px;
+      padding-left: 16px;
+    }
+
+    ul.r-skills-bullets li {
+      margin-bottom: 2.5px;
+      color: #222222;
+    }
+
+    ul.r-skills-bullets li:last-child {
+      margin-bottom: 0;
+    }
+
+    /* =========================================================
        PRINT MODE (ONLY THE RESUME PRINTS)
        ========================================================= */
     @media print {
@@ -493,6 +522,10 @@
     </div>
 
     <div class="topbar-right">
+      <select id="templateSelect" title="Switch Template">
+        <option value="classic">Template: Classic</option>
+        <option value="tech">Template: Modern Tech</option>
+      </select>
       <label class="density-control" title="Adjust body font size (10–11 pt recommended)">
         Size
         <input type="range" id="fontSizeSlider" min="9.5" max="11.5" step="0.1" value="10.2" />
@@ -522,13 +555,15 @@
     const DEFAULT_RESUME = {
       id: "master",
       title: "Sample Resume",
+      template: "classic",
       fontSize: 10.2,
       header: {
         name: "YOUR FULL NAME",
         email: "you@example.com",
         phone: "(+00) 123-456-7890",
         location: "City, Country",
-        linkedin: "linkedin.com/in/yourprofile"
+        linkedin: "linkedin.com/in/yourprofile",
+        availability: "Immediate Joiner"
       },
       summary:
         "Concise 3–4 line summary highlighting your background, core strengths, key tools, and the type of role you are targeting. Focus on measurable impact and relevant skills.",
@@ -638,6 +673,8 @@
       const size = active.fontSize && active.fontSize !== 9.6 ? active.fontSize : 10.2;
       slider.value = size;
       document.documentElement.style.setProperty("--resume-font-size", size + "pt");
+
+      document.getElementById("templateSelect").value = active.template || "classic";
     }
 
     // =========================================================
@@ -646,10 +683,152 @@
     function renderPreview() {
       const r = getActiveResume();
       const preview = document.getElementById("resumePreview");
+      const isTech = (r.template || "classic") === "tech";
+      preview.classList.toggle("tpl-tech", isTech);
 
       const linkedinUrl = r.header.linkedin.startsWith("http")
         ? r.header.linkedin
         : "https://" + r.header.linkedin;
+
+      const availabilityBadge = r.header.availability && r.header.availability.trim()
+        ? `<span class="r-contact-item">
+             <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.9-4.9 1.4 1.4-6.3 6.3z"/></svg>
+             ${escapeHtml(r.header.availability)}
+           </span>`
+        : "";
+
+      if (isTech) {
+        const expHtml = r.experience
+          .map(exp => `
+            <div class="r-entry">
+              <div class="r-entry-header">
+                <div class="r-entry-left">
+                  <span class="r-entry-title">${escapeHtml(exp.role)}</span>${exp.company ? `, <span class="r-entry-subtitle">${escapeHtml(exp.company)}</span>` : ""}
+                </div>
+                <div class="r-entry-right">
+                  <div>${escapeHtml(exp.dates)}</div>
+                  <div>${escapeHtml(exp.location)}</div>
+                </div>
+              </div>
+              ${exp.bullets && exp.bullets.length ? `
+                <ul class="r-bullets">
+                  ${exp.bullets.filter(b => b.trim()).map(b => `<li>${escapeHtml(b)}</li>`).join("")}
+                </ul>
+              ` : ""}
+            </div>
+          `)
+          .join("");
+
+        const eduHtml = r.education
+          .map(edu => `
+            <div class="r-entry">
+              <div class="r-entry-header">
+                <div class="r-entry-left">
+                  <div><span class="r-entry-title">${escapeHtml(edu.degree)}</span>${edu.meta ? ` (${escapeHtml(edu.meta)})` : ""}</div>
+                  <div class="r-entry-subtitle">${escapeHtml(edu.institution)}</div>
+                </div>
+                <div class="r-entry-right">
+                  <div>${escapeHtml(edu.dates)}</div>
+                  <div>${escapeHtml(edu.location)}</div>
+                </div>
+              </div>
+            </div>
+          `)
+          .join("");
+
+        const skillsBulletsHtml = r.skills
+          .map(sk => `<li><strong>${escapeHtml(sk.category)}:</strong> ${escapeHtml(sk.items)}</li>`)
+          .join("");
+
+        const projHtml = r.projects
+          .map(proj => `
+            <div class="r-entry">
+              <div class="r-entry-header">
+                <div class="r-entry-left">
+                  <span class="r-entry-title">${escapeHtml(proj.name)}</span>${proj.stack ? `, <span class="r-entry-subtitle">${escapeHtml(proj.stack)}</span>` : ""}
+                </div>
+              </div>
+              ${proj.bullets && proj.bullets.length ? `
+                <ul class="r-bullets">
+                  ${proj.bullets.filter(b => b.trim()).map(b => `<li>${escapeHtml(b)}</li>`).join("")}
+                </ul>
+              ` : ""}
+            </div>
+          `)
+          .join("");
+
+        const expHeading = (r.experienceTitle || "Internship Experience")
+          .toLowerCase()
+          .replace(/\b\w/g, c => c.toUpperCase());
+
+        preview.innerHTML = `
+          <div class="r-header">
+            <h1>${escapeHtml(r.header.name)}</h1>
+            <div class="r-contact-row">
+              ${r.header.email ? `
+                <a class="r-contact-item" href="mailto:${escapeHtml(r.header.email)}">
+                  <svg viewBox="0 0 24 24"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                  ${escapeHtml(r.header.email)}
+                </a>` : ""}
+              ${r.header.phone ? `
+                <span class="r-contact-item">
+                  <svg viewBox="0 0 24 24"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.25 1.01l-2.2 2.2z"/></svg>
+                  ${escapeHtml(r.header.phone)}
+                </span>` : ""}
+              ${r.header.location ? `
+                <span class="r-contact-item">
+                  <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+                  ${escapeHtml(r.header.location)}
+                </span>` : ""}
+            </div>
+            ${r.header.linkedin || availabilityBadge ? `
+              <div class="r-contact-row">
+                ${r.header.linkedin ? `
+                  <a class="r-contact-item" href="${escapeHtml(linkedinUrl)}" target="_blank" rel="noopener">
+                    <svg viewBox="0 0 24 24"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
+                    ${escapeHtml(r.header.linkedin)}
+                  </a>` : ""}
+                ${availabilityBadge}
+              </div>` : ""}
+          </div>
+
+          ${r.summary.trim() ? `
+            <section class="r-section">
+              <h2 class="r-section-title">Summary</h2>
+              <p class="r-summary">${escapeHtml(r.summary)}</p>
+            </section>
+          ` : ""}
+
+          ${r.skills.length ? `
+            <section class="r-section">
+              <h2 class="r-section-title">Technical Skills</h2>
+              <ul class="r-skills-bullets">${skillsBulletsHtml}</ul>
+            </section>
+          ` : ""}
+
+          ${r.experience.length ? `
+            <section class="r-section">
+              <h2 class="r-section-title">${escapeHtml(expHeading)}</h2>
+              ${expHtml}
+            </section>
+          ` : ""}
+
+          ${r.projects.length ? `
+            <section class="r-section">
+              <h2 class="r-section-title">Projects</h2>
+              ${projHtml}
+            </section>
+          ` : ""}
+
+          ${r.education.length ? `
+            <section class="r-section">
+              <h2 class="r-section-title">Education</h2>
+              ${eduHtml}
+            </section>
+          ` : ""}
+        `;
+        return;
+      }
 
       const experienceHtml = r.experience
         .map(exp => `
@@ -828,6 +1007,10 @@
           <div class="field">
             <label>LinkedIn</label>
             <input type="text" data-bind="header.linkedin" value="${escapeHtml(r.header.linkedin)}" />
+          </div>
+          <div class="field full">
+            <label>Availability / Badge (e.g., Immediate Joiner)</label>
+            <input type="text" data-bind="header.availability" value="${escapeHtml(r.header.availability || "")}" />
           </div>
         </div>
       `;
@@ -1180,6 +1363,12 @@
       state.activeId = state.resumes[0].id;
       saveState();
       renderAll();
+    });
+
+    document.getElementById("templateSelect").addEventListener("change", e => {
+      getActiveResume().template = e.target.value;
+      saveState();
+      renderPreview();
     });
 
     document.getElementById("fontSizeSlider").addEventListener("input", e => {
