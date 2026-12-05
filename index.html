@@ -610,6 +610,12 @@
             "Implemented [key feature] and improved [metric or user experience]."
           ]
         }
+      ],
+      links: [
+        {
+          label: "Portfolio / Live Demo",
+          url: "https://example.com"
+        }
       ]
     };
 
@@ -631,6 +637,10 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.resumes) && parsed.resumes.length > 0) {
+            // Keep older saved resumes compatible with the Links section.
+            parsed.resumes.forEach(resume => {
+              if (!Array.isArray(resume.links)) resume.links = [];
+            });
             return parsed;
           }
         }
@@ -701,6 +711,16 @@
              ${escapeHtml(githubRaw)}
            </a>`
         : "";
+
+      const linksHtml = (r.links || [])
+        .filter(link => link && link.url && link.url.trim())
+        .map(link => {
+          const rawUrl = link.url.trim();
+          const href = /^https?:\/\//i.test(rawUrl) ? rawUrl : "https://" + rawUrl;
+          const label = (link.label || "").trim() || rawUrl;
+          return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(label)}</a>`;
+        })
+        .join(" <span aria-hidden=\"true\">|</span> ");
 
       const availabilityBadge = r.header.availability && r.header.availability.trim()
         ? `<span class="r-contact-item">
@@ -833,6 +853,13 @@
             </section>
           ` : ""}
 
+          ${(r.links || []).some(link => link && link.url && link.url.trim()) ? `
+            <section class="r-section">
+              <h2 class="r-section-title">Links</h2>
+              <p class="r-summary">${linksHtml}</p>
+            </section>
+          ` : ""}
+
           ${r.education.length ? `
             <section class="r-section">
               <h2 class="r-section-title">Education</h2>
@@ -948,20 +975,6 @@
           </section>
         ` : ""}
 
-        ${r.experience.length ? `
-          <section class="r-section">
-            <h2 class="r-section-title">${escapeHtml(r.experienceTitle || "Experience")}</h2>
-            ${experienceHtml}
-          </section>
-        ` : ""}
-
-        ${r.education.length ? `
-          <section class="r-section">
-            <h2 class="r-section-title">Education</h2>
-            ${educationHtml}
-          </section>
-        ` : ""}
-
         ${r.skills.length ? `
           <section class="r-section">
             <h2 class="r-section-title">Technical Skills</h2>
@@ -969,10 +982,31 @@
           </section>
         ` : ""}
 
+        ${r.experience.length ? `
+          <section class="r-section">
+            <h2 class="r-section-title">${escapeHtml(r.experienceTitle || "Experience")}</h2>
+            ${experienceHtml}
+          </section>
+        ` : ""}
+
         ${r.projects.length ? `
           <section class="r-section">
             <h2 class="r-section-title">Projects</h2>
             ${projectsHtml}
+          </section>
+        ` : ""}
+
+        ${(r.links || []).some(link => link && link.url && link.url.trim()) ? `
+          <section class="r-section">
+            <h2 class="r-section-title">Links</h2>
+            <p class="r-summary">${linksHtml}</p>
+          </section>
+        ` : ""}
+
+        ${r.education.length ? `
+          <section class="r-section">
+            <h2 class="r-section-title">Education</h2>
+            ${educationHtml}
           </section>
         ` : ""}
       `;
@@ -1211,13 +1245,46 @@
         <button class="btn" onclick="addProject()">+ Add Project</button>
       `;
 
+      // 7. Links
+      const linkItems = (r.links || [])
+        .map((link, i) => `
+          <div class="item-box">
+            <div class="item-box-top">
+              <span class="item-box-title">${escapeHtml(link.label || "Link #" + (i + 1))}</span>
+              <div class="item-actions">
+                <button class="btn btn-sm" onclick="moveItem('links', ${i}, -1)">↑</button>
+                <button class="btn btn-sm" onclick="moveItem('links', ${i}, 1)">↓</button>
+                <button class="btn btn-sm btn-danger" onclick="removeItem('links', ${i})">Remove</button>
+              </div>
+            </div>
+            <div class="field-grid">
+              <div class="field">
+                <label>Link Label</label>
+                <input type="text" data-array="links" data-index="${i}" data-key="label" value="${escapeHtml(link.label || "")}" placeholder="Portfolio, GitHub, Live Demo..." />
+              </div>
+              <div class="field">
+                <label>URL</label>
+                <input type="text" data-array="links" data-index="${i}" data-key="url" value="${escapeHtml(link.url || "")}" placeholder="https://example.com" />
+              </div>
+            </div>
+          </div>
+        `)
+        .join("");
+
+      const linksEditorHtml = `
+        <span class="hint">Add portfolio, live project, GitHub repository, or other relevant links. Links appear after Projects in the resume.</span>
+        ${linkItems}
+        <button class="btn" onclick="addLink()">+ Add Link</button>
+      `;
+
       pane.innerHTML =
         makeSection("header", "1. Header & Contact", headerHtml) +
         makeSection("summary", "2. Professional Summary", summaryHtml) +
-        makeSection("experience", "3. Experience", expHtml) +
-        makeSection("education", "4. Education", eduHtml) +
-        makeSection("skills", "5. Technical Skills", skillsHtml) +
-        makeSection("projects", "6. Projects", projectsHtml);
+        makeSection("skills", "3. Technical Skills", skillsHtml) +
+        makeSection("experience", "4. Experience", expHtml) +
+        makeSection("projects", "5. Projects", projectsHtml) +
+        makeSection("links", "6. Links", linksEditorHtml) +
+        makeSection("education", "7. Education", eduHtml);
 
       resizeAllTextareas();
     }
@@ -1358,6 +1425,18 @@
       renderPreview();
     };
 
+    window.addLink = function () {
+      const resume = getActiveResume();
+      if (!Array.isArray(resume.links)) resume.links = [];
+      resume.links.push({
+        label: "Portfolio / Live Demo",
+        url: "https://example.com"
+      });
+      saveState();
+      renderEditor();
+      renderPreview();
+    };
+
     // =========================================================
     // TOP BAR ACTIONS (MULTI-RESUME, JSON, PDF)
     // =========================================================
@@ -1450,6 +1529,9 @@
         try {
           const parsed = JSON.parse(reader.result);
           if (parsed && Array.isArray(parsed.resumes) && parsed.resumes.length > 0) {
+            parsed.resumes.forEach(resume => {
+              if (!Array.isArray(resume.links)) resume.links = [];
+            });
             state = parsed;
             saveState();
             renderAll();
