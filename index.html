@@ -1133,34 +1133,50 @@
       `;
 
       // 5. Technical Skills
-      const skillItems = r.skills
-        .map((sk, i) => `
-          <div class="item-box">
-            <div class="item-box-top">
-              <span class="item-box-title">${escapeHtml(sk.category || "Skill Group #" + (i + 1))}</span>
-              <div class="item-actions">
-                <button class="btn btn-sm" onclick="moveItem('skills', ${i}, -1)">↑</button>
-                <button class="btn btn-sm" onclick="moveItem('skills', ${i}, 1)">↓</button>
-                <button class="btn btn-sm btn-danger" onclick="removeItem('skills', ${i})">Remove</button>
+      const isTech = (r.template || "classic") === "tech";
+      let skillsHtml = "";
+
+      if (isTech) {
+        const skillsText = r.skills
+          .map(sk => (sk.category ? `${sk.category}: ${sk.items}` : sk.items))
+          .join("\n");
+        skillsHtml = `
+          <span class="hint">One line per skill group. Text before ":" is automatically bolded.</span>
+          <div class="field">
+            <label>Skills (Category: skill1, skill2, ...)</label>
+            <textarea rows="6" data-skills-text="true">${escapeHtml(skillsText)}</textarea>
+          </div>
+        `;
+      } else {
+        const skillItems = r.skills
+          .map((sk, i) => `
+            <div class="item-box">
+              <div class="item-box-top">
+                <span class="item-box-title">${escapeHtml(sk.category || "Skill Group #" + (i + 1))}</span>
+                <div class="item-actions">
+                  <button class="btn btn-sm" onclick="moveItem('skills', ${i}, -1)">↑</button>
+                  <button class="btn btn-sm" onclick="moveItem('skills', ${i}, 1)">↓</button>
+                  <button class="btn btn-sm btn-danger" onclick="removeItem('skills', ${i})">Remove</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>Category Title</label>
+                <input type="text" data-array="skills" data-index="${i}" data-key="category" value="${escapeHtml(sk.category)}" />
+              </div>
+              <div class="field">
+                <label>Skills List</label>
+                <textarea rows="2" data-array="skills" data-index="${i}" data-key="items">${escapeHtml(sk.items)}</textarea>
               </div>
             </div>
-            <div class="field">
-              <label>Category Title</label>
-              <input type="text" data-array="skills" data-index="${i}" data-key="category" value="${escapeHtml(sk.category)}" />
-            </div>
-            <div class="field">
-              <label>Skills List</label>
-              <textarea rows="2" data-array="skills" data-index="${i}" data-key="items">${escapeHtml(sk.items)}</textarea>
-            </div>
-          </div>
-        `)
-        .join("");
+          `)
+          .join("");
 
-      const skillsHtml = `
-        <span class="hint">Displayed in a 2-column grid automatically.</span>
-        ${skillItems}
-        <button class="btn" onclick="addSkillGroup()">+ Add Skill Group</button>
-      `;
+        skillsHtml = `
+          <span class="hint">Displayed in a 2-column grid automatically.</span>
+          ${skillItems}
+          <button class="btn" onclick="addSkillGroup()">+ Add Skill Group</button>
+        `;
+      }
 
       // 6. Projects
       const projItems = r.projects
@@ -1247,6 +1263,20 @@
         const arr = r[el.dataset.bullets];
         const idx = Number(el.dataset.index);
         arr[idx].bullets = el.value.split("\n");
+      } else if (el.dataset.skillsText) {
+        r.skills = el.value
+          .split("\n")
+          .filter(line => line.trim() !== "")
+          .map(line => {
+            const colonIdx = line.indexOf(":");
+            if (colonIdx !== -1) {
+              return {
+                category: line.slice(0, colonIdx).trim(),
+                items: line.slice(colonIdx + 1).trim()
+              };
+            }
+            return { category: "", items: line.trim() };
+          });
       }
 
       saveState();
@@ -1387,6 +1417,7 @@
     document.getElementById("templateSelect").addEventListener("change", e => {
       getActiveResume().template = e.target.value;
       saveState();
+      renderEditor();
       renderPreview();
     });
 
